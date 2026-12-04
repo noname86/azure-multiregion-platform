@@ -7,9 +7,15 @@ spec:
   gatewayClassName: approuting-istio
   infrastructure:
     annotations:
-      # Place the gateway on an internal Azure load balancer, inside the VNet.
-      # It will only be reachable from Front Door through Private Link.
+      # Internal Azure load balancer, inside the VNet
       service.beta.kubernetes.io/azure-load-balancer-internal: "true"
+      # Private Link Service in front of the internal load balancer,
+      # used by Azure Front Door to reach the gateway privately
+      service.beta.kubernetes.io/azure-pls-create: "true"
+      service.beta.kubernetes.io/azure-pls-name: "pls-gateway"
+      service.beta.kubernetes.io/azure-pls-ip-configuration-subnet: "snet-pls"
+      service.beta.kubernetes.io/azure-pls-ip-configuration-ip-address-count: "1"
+      service.beta.kubernetes.io/azure-pls-proxy-protocol: "false"
   listeners:
     - name: http
       port: 80
