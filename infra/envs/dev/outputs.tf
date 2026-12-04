@@ -7,3 +7,8 @@ output "aks_clusters" {
     }
   }
 }
+
+output "frontdoor_url" {
+  description = "Public URL of the Front Door endpoint"
+  value       = var.frontdoor_enabled ? "https://${module.frontdoor[0].endpoint_host_name}" : null
+}

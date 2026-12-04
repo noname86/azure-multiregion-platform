@@ -55,3 +55,43 @@ module "aks" {
   admin_object_ids    = local.aks_admin_object_ids
   tags                = local.tags
 }
+
+# Global resources (Front Door) live in their own resource group
+resource "azurerm_resource_group" "global" {
+  name     = "rg-platform-dev-global"
+  location = "uksouth"
+  tags     = local.tags
+}
+
+# Created by AKS from the Gateway annotations, not by Terraform:
+# looked up by name in each cluster's node resource group.
+data "azurerm_private_link_service" "gateway" {
+  for_each = var.frontdoor_enabled ? local.regions : {}
+
+  name                = "pls-gateway"
+  resource_group_name = module.aks[each.key].node_resource_group
+}
+
+data "azurerm_lb" "gateway" {
+  for_each = var.frontdoor_enabled ? local.regions : {}
+
+  name                = "kubernetes-internal"
+  resource_group_name = module.aks[each.key].node_resource_group
+}
+
+module "frontdoor" {
+  source = "../../modules/frontdoor"
+  count  = var.frontdoor_enabled ? 1 : 0
+
+  name                = "platform-dev"
+  resource_group_name = azurerm_resource_group.global.name
+  tags                = local.tags
+
+  origins = {
+    for k, v in local.regions : k => {
+      location                = v.location
+      host_name               = data.azurerm_lb.gateway[k].frontend_ip_configuration[0].private_ip_address
+      private_link_service_id = data.azurerm_private_link_service.gateway[k].id
+    }
+  }
+}
