@@ -1,6 +1,21 @@
 variable "name" {
   description = "Key Vault name, globally unique, 3-24 characters."
   type        = string
+
+  validation {
+    condition     = length(var.name) >= 3 && length(var.name) <= 24
+    error_message = "Key Vault name must be between 3 and 24 characters."
+  }
+
+  validation {
+    condition     = can(regex("^[a-zA-Z0-9-]+$", var.name))
+    error_message = "Key Vault name must only contain letters, numbers, and hyphens."
+  }
+
+  validation {
+    condition = !strcontains(var.name, "--")
+    error_message = "Key Vault name must not contain consecutive hyphens."
+  }
 }
 
 variable "location" {
